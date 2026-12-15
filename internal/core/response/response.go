@@ -5,23 +5,24 @@ import (
 )
 
 type Response struct {
-	Data any `json:"data"`
-	Success bool `json:"success"`
-	Message string `json:"message"`
+	Data       any    `json:"data"`
+	Success    bool   `json:"success"`
+	Message    string `json:"message"`
+	StatusCode string `json:"status_code"`
 }
 
 func Success(context *gin.Context, status int, message string, data interface{}) {
 	context.JSON(status, Response{
 		Success: true,
 		Message: message,
-		Data: data,
+		Data:    data,
 	})
 }
 
-func Error(context *gin.Context, status int, message string) {
+func Error(context *gin.Context, status int, message string, data interface{}) {
 	context.JSON(status, Response{
 		Success: false,
 		Message: message,
-		Data: nil,
+		Data:    data,
 	})
 }

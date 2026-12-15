@@ -1,20 +1,40 @@
 package auth
 
-import "github.com/gin-gonic/gin"
-import "restro-pos/internal/core/response"
-import "log"
+import (
+	"restro-pos/internal/core/response"
+
+	"github.com/gin-gonic/gin"
+)
 
 func login(context *gin.Context) {
-	username := context.PostForm("username")
+	email := context.PostForm("email")
 	password := context.PostForm("password")
-	log.Println(username, password)
-	if username == "" || password == ""{
-		response.Error(context, 400, "Username and password are required")
+	if email == "" || password == "" {
+		response.Error(context, 400, "Username and password are required", nil)
 		return
 	}
-	loginResponse := Login(username, password)
+	loginResponse := Login(email, password)
 	if loginResponse.Success == false {
-		response.Error(context, 500, loginResponse.Message)
+		response.Error(context, 500, loginResponse.Message, nil)
+		return
+	}
+	response.Success(context, 200, loginResponse.Message, loginResponse.Data)
+}
+
+func register(context *gin.Context) {
+	name := context.PostForm("name")
+	password := context.PostForm("password")
+	email := context.PostForm("email")
+	phone := context.PostForm("phone")
+	errorList := ValidateSignUpData(name, password, email, phone)
+
+	if len(errorList) > 0 {
+		response.Error(context, 400, "All fields are mandatory", gin.H{"errorList": errorList})
+		return
+	}
+	loginResponse := RegisterUser(email, password, phone, name)
+	if loginResponse.Success == false {
+		response.Error(context, 500, loginResponse.Message, nil)
 		return
 	}
 	response.Success(context, 200, loginResponse.Message, loginResponse.Data)

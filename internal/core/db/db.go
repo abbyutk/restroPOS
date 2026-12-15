@@ -4,8 +4,7 @@ import (
 	"database/sql"
 	"sync"
 
-
-    _ "github.com/lib/pq"
+	_ "github.com/go-sql-driver/mysql"
 )
 
 var (
@@ -17,7 +16,7 @@ func Init(dsn string) error {
 	var err error
 	once.Do(func() {
 		var openErr error
-		database, openErr = sql.Open("postgres", dsn)
+		database, openErr = sql.Open("mysql", dsn)
 		if openErr != nil {
 			err = openErr
 			return

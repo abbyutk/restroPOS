@@ -11,7 +11,7 @@ import (
 
 func main() {
 	fmt.Println("Starting server...")
-	if dbError := db.Init("postgresql://postgres:JErumKtggvH0sF9HBJvsuGQF@order-pos-musk-range-pooler.cedar.cloud.layerbase.dev/order_pos?sslmode=require"); dbError != nil {
+	if dbError := db.Init("root:root@tcp(127.0.0.1:3306)/restroPOS?parseTime=true"); dbError != nil {
 		panic(dbError)
 	}
 	defer db.Close()
