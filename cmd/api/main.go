@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"restro-pos/internal/core/db"
 	"restro-pos/internal/core/redis"
+	"restro-pos/internal/modules/admin"
 	"restro-pos/internal/modules/auth"
 
 	"github.com/gin-gonic/gin"
@@ -21,5 +22,6 @@ func main() {
 	defer redis.Close()
 	router := gin.Default()
 	auth.Register(router)
+	admin.Register(router)
 	router.Run(":8080")
 }

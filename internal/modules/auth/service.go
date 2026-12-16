@@ -1,22 +1,49 @@
 package auth
 
 import (
+	"restro-pos/internal/core/logger"
 	"restro-pos/internal/core/repository"
 	"restro-pos/internal/core/response"
 )
 
-func Login(username string, password string) response.Response {
+func Login(email string, password string) response.Response {
+	//Step 1 :: Fetch user with email
+	logger.Info("Step 1 :: ", "Fetching user with email :: ", email)
+	user, passwordHash := repository.GetUserByEmailWithPasswordHash(email)
+	logger.Info("Step 2 :: ", "Fetched user with password :: ", user)
+	if user == nil || passwordHash == "" {
+		return response.Response{
+			Success: false,
+			Message: "Username or password Incorrect.",
+		}
+	}
+	comparePasswordError := ComparePassWordAndHash(password, passwordHash)
+	logger.Info("Step 3 :: ", "Compare password error :: ", comparePasswordError)
+	if comparePasswordError != nil {
+		return response.Response{
+			Success: false,
+			Message: "Username or password Incorrect.",
+		}
+	}
+	//Step 4 :: Generate token
+	userAuthToken := GenerateAuthToken(*user)
+	if userAuthToken == "" {
+		return response.Response{
+			Success: false,
+			Message: "Something went wrong...",
+		}
+	}
 	return response.Response{
 		Success: true,
 		Message: "Login successful",
-		Data:    "token",
+		Data:    map[string]string{"token": userAuthToken},
 	}
 }
 
 func RegisterUser(email string, password string, phone string, name string) response.Response {
 
 	//Step 1 :: Check if user exists
-	existingUser := repository.GetUserWithEmailOrPhone(email, phone)
+	existingUser := repository.GetUserByEmailAndPhone(email, phone)
 	if existingUser != nil {
 		return response.Response{
 			Success: false,

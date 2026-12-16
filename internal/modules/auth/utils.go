@@ -1,7 +1,14 @@
 package auth
 
 import (
+	"restro-pos/internal/core/config"
+	"restro-pos/internal/core/logger"
+	"restro-pos/internal/core/models"
+
+	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
+
+	"time"
 )
 
 func ValidateSignUpData(
@@ -44,4 +51,35 @@ func HashPassword(password string) (string, error) {
 	}
 
 	return string(hash), nil
+}
+
+func ComparePassWordAndHash(password string, passwordHash string) error {
+	err := bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(password))
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func GenerateAuthToken(user models.User) string {
+
+	currentTime := time.Now().UTC()
+
+	authClaim := jwt.MapClaims{
+		"UserId": user.UserId,
+		"exp":    currentTime.Add(1 * time.Hour).UTC().Unix(),
+		"iat":    currentTime.UTC().Unix(),
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, authClaim)
+
+	tokenString, err := token.SignedString([]byte(config.JWTSecret))
+
+	if err != nil {
+		logger.Error("Auth-UTILS :: GenerateAuthToken :: Caught errro :: ", err)
+		return ""
+	}
+	return tokenString
 }
