@@ -54,3 +54,20 @@ func ValidateAddRestaurantRequestPayload(restroPayload models.Restaurant) []stri
 	}
 	return errorList
 }
+
+func ValidateAddCategoryRequestPayload(categoryPayload models.Category) []string {
+	errorList := []string{}
+	errorList = appendValue(errorList, ValidateString(categoryPayload.RestaurantId, "Restaurant Id", 1, -1, true), false)
+	errorList = appendValue(errorList, ValidateString(categoryPayload.Name, "Name", 2, 60, true), false)
+	return errorList
+}
+
+func ValidateAddDishRequestPayload(dishPayload models.Dish) []string {
+	errorList := []string{}
+	errorList = appendValue(errorList, ValidateString(dishPayload.RestaurantId, "Restaurant Id", 1, -1, true), false)
+	errorList = appendValue(errorList, ValidateString(dishPayload.Name, "Name", 2, 120, true), false)
+	if dishPayload.Price < 0 {
+		errorList = append(errorList, "Price must be greater than or equal to 0")
+	}
+	return errorList
+}

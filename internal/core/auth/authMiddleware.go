@@ -44,6 +44,7 @@ func AuthMiddleware() gin.HandlerFunc {
 			context.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"error": "Invalid authorization header",
 			})
+			return
 		}
 		context.Set("userId", userId)
 		context.Next()

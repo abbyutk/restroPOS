@@ -54,3 +54,16 @@ func addRestaurant(context *gin.Context) {
 	}
 	response.Success(context, 200, "Restaurant added successfully.", addRestaurantResponse.Data)
 }
+
+func listRestaurants(context *gin.Context) {
+	listResponse := ListMemberRestaurants(context.GetString("userId"))
+	if !listResponse.Success {
+		statusCode := 400
+		if listResponse.StatusCode == "ERR_UNAUTHORIZED" {
+			statusCode = 401
+		}
+		response.Error(context, statusCode, listResponse.Message, listResponse.Data)
+		return
+	}
+	response.Success(context, 200, listResponse.Message, listResponse.Data)
+}

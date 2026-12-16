@@ -27,9 +27,36 @@ func AddNewRestaurant(restaurantPayload models.Restaurant) response.Response {
 			Data:       restaurantPayload,
 		}
 	}
+
+	isMemberAdded := repository.AddRestaurantMember(restaurant.Id, restaurant.CreatedBy, "admin")
+	if !isMemberAdded {
+		return response.Response{
+			Success:    false,
+			Message:    "Restaurant created but failed to assign admin membership.",
+			StatusCode: "ERR_MEMBER_SQL",
+			Data:       restaurant,
+		}
+	}
+
 	return response.Response{
 		Success: true,
 		Message: "Restaurant added successfully",
 		Data:    restaurant,
+	}
+}
+
+func ListMemberRestaurants(userId string) response.Response {
+	if userId == "" {
+		return response.Response{
+			Success:    false,
+			Message:    "Unauthorized",
+			StatusCode: "ERR_UNAUTHORIZED",
+		}
+	}
+	restaurants := repository.ListRestaurantsForMember(userId)
+	return response.Response{
+		Success: true,
+		Message: "Restaurants fetched successfully",
+		Data:    restaurants,
 	}
 }
