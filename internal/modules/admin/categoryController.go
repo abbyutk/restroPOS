@@ -43,10 +43,10 @@ func addCategory(context *gin.Context) {
 		if addCategoryResponse.StatusCode == "ERR_UNAUTHORIZED" {
 			statusCode = 401
 		}
-		response.Error(context, statusCode, addCategoryResponse.Message, addCategoryResponse.Data)
+		response.Error(context, statusCode, addCategoryResponse.Message, nil)
 		return
 	}
-	response.Success(context, 200, "Category added successfully.", addCategoryResponse.Data)
+	response.Success(context, 200, "Category added successfully.", map[string]any{"category": addCategoryResponse.Data})
 }
 
 func listCategories(context *gin.Context) {
@@ -60,8 +60,8 @@ func listCategories(context *gin.Context) {
 		if listResponse.StatusCode == "ERR_UNAUTHORIZED" {
 			statusCode = 401
 		}
-		response.Error(context, statusCode, listResponse.Message, listResponse.Data)
+		response.Error(context, statusCode, listResponse.Message, nil)
 		return
 	}
-	response.Success(context, 200, listResponse.Message, listResponse.Data)
+	response.Success(context, 200, listResponse.Message, map[string]any{"categoryList": listResponse.Data})
 }

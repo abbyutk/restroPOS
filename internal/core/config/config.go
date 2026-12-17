@@ -1,5 +1,6 @@
 package config
 
 const (
-	JWTSecret = "myJWTSecret"
+	JWTSecret       = "myJWTSecret"
+	UploadImagePath = "./uploads/"
 )

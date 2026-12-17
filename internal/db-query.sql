@@ -140,10 +140,39 @@ CREATE TABLE `tables` (
     restaurant_id CHAR(36)    NOT NULL,
     table_number  VARCHAR(20) NOT NULL,
     qr_token      VARCHAR(64) NOT NULL,
+    is_active     TINYINT(1)  NOT NULL DEFAULT 1,
+    created_by    CHAR(36)    NULL,
+    updated_by    CHAR(36)    NULL,
+    created_at    DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at    DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_qr_token (qr_token),
     UNIQUE KEY uq_table_number (restaurant_id, table_number),
-    CONSTRAINT fk_tables_restaurant FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE CASCADE
+    CONSTRAINT fk_tables_restaurant FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE CASCADE,
+    CONSTRAINT fk_tables_created_by FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_tables_updated_by FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ========== SESSIONS (QR dining visit; multiple orders per session) ==========
+CREATE TABLE sessions (
+    id             CHAR(36)  NOT NULL DEFAULT (UUID()),
+    restaurant_id  CHAR(36)  NOT NULL,
+    table_id       CHAR(36)  NOT NULL,
+    status         ENUM('open', 'closed') NOT NULL DEFAULT 'open',
+    payment_status ENUM('unpaid', 'paid') NOT NULL DEFAULT 'unpaid',
+    closed_by      CHAR(36)  NULL,
+    closed_reason  ENUM('payment', 'admin') NULL,
+    opened_at      DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    closed_at      DATETIME  NULL,
+    created_at     DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at     DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_sessions_table_status (table_id, status),
+    KEY idx_sessions_restaurant_status (restaurant_id, status),
+    KEY idx_sessions_restaurant_opened (restaurant_id, opened_at),
+    CONSTRAINT fk_sessions_restaurant FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE CASCADE,
+    CONSTRAINT fk_sessions_table      FOREIGN KEY (table_id)      REFERENCES `tables`(id)    ON DELETE RESTRICT,
+    CONSTRAINT fk_sessions_closed_by  FOREIGN KEY (closed_by)     REFERENCES users(id)       ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ========== ORDERS ==========
@@ -151,6 +180,7 @@ CREATE TABLE orders (
     id                CHAR(36)   NOT NULL DEFAULT (UUID()),
     restaurant_id     CHAR(36)   NOT NULL,
     table_id          CHAR(36)   NOT NULL,
+    session_id        CHAR(36)   NOT NULL,
     ticket_number     INT        NOT NULL,   -- per-restaurant ticket shown on confirmation (assigned by the API)
     status            ENUM('pending', 'preparing', 'ready', 'served', 'cancelled') NOT NULL DEFAULT 'pending',
     subtotal_cents    INT        NOT NULL,
@@ -164,8 +194,10 @@ CREATE TABLE orders (
     UNIQUE KEY uq_ticket (restaurant_id, ticket_number),
     KEY idx_orders_restaurant_status (restaurant_id, status, created_at),
     KEY idx_orders_table (table_id),
+    KEY idx_orders_session (session_id),
     CONSTRAINT fk_orders_restaurant FOREIGN KEY (restaurant_id)     REFERENCES restaurants(id) ON DELETE CASCADE,
     CONSTRAINT fk_orders_table      FOREIGN KEY (table_id)          REFERENCES `tables`(id)    ON DELETE RESTRICT,
+    CONSTRAINT fk_orders_session    FOREIGN KEY (session_id)        REFERENCES sessions(id)    ON DELETE RESTRICT,
     CONSTRAINT fk_orders_updater    FOREIGN KEY (status_updated_by) REFERENCES users(id)       ON DELETE SET NULL,
     CONSTRAINT chk_order_amounts  CHECK (subtotal_cents >= 0 AND tax_cents >= 0 AND total_cents >= 0),
     CONSTRAINT chk_total_matches  CHECK (total_cents = subtotal_cents + tax_cents)

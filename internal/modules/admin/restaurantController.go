@@ -49,10 +49,10 @@ func addRestaurant(context *gin.Context) {
 	addRestaurantResponse := AddNewRestaurant(restaurantInfo)
 
 	if addRestaurantResponse.Success == false {
-		response.Error(context, 400, addRestaurantResponse.Message, addRestaurantResponse.Data)
+		response.Error(context, 400, addRestaurantResponse.Message, nil)
 		return
 	}
-	response.Success(context, 200, "Restaurant added successfully.", addRestaurantResponse.Data)
+	response.Success(context, 200, "Restaurant added successfully.", map[string]any{"restaurant": addRestaurantResponse.Data})
 }
 
 func listRestaurants(context *gin.Context) {
@@ -62,8 +62,8 @@ func listRestaurants(context *gin.Context) {
 		if listResponse.StatusCode == "ERR_UNAUTHORIZED" {
 			statusCode = 401
 		}
-		response.Error(context, statusCode, listResponse.Message, listResponse.Data)
+		response.Error(context, statusCode, listResponse.Message, nil)
 		return
 	}
-	response.Success(context, 200, listResponse.Message, listResponse.Data)
+	response.Success(context, 200, listResponse.Message, map[string]any{"restaurantList": listResponse.Data})
 }

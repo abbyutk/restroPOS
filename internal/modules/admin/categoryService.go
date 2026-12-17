@@ -22,6 +22,18 @@ func AddNewCategory(userId string, categoryPayload models.Category) response.Res
 		}
 	}
 
+	restaurant := repository.GetRestaurantById(categoryPayload.RestaurantId)
+	if restaurant == nil {
+		return response.Response{
+			Success:    false,
+			Message:    "Restaurant not found",
+			StatusCode: "ENOENT_RESTAURANT",
+		}
+	}
+	if !canAddMenuItem(restaurant.OnboardingStep) {
+		return onboardingBlockedResponse("Complete table setup before adding categories")
+	}
+
 	category := repository.AddCategory(categoryPayload)
 	if category == nil {
 		return response.Response{
@@ -31,6 +43,9 @@ func AddNewCategory(userId string, categoryPayload models.Category) response.Res
 			Data:       categoryPayload,
 		}
 	}
+
+	advanceOnboardingAfterMenuAdd(categoryPayload.RestaurantId, restaurant.OnboardingStep)
+
 	return response.Response{
 		Success: true,
 		Message: "Category added successfully",

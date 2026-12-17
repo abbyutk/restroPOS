@@ -26,6 +26,20 @@ func AddCategory(categoryPayload models.Category) *models.Category {
 	return &categoryPayload
 }
 
+func CountCategoriesByRestaurantId(restaurantId string) int {
+	if restaurantId == "" {
+		return 0
+	}
+	query := "SELECT COUNT(*) FROM categories WHERE restaurant_id = ?"
+	var count int
+	err := db.Client().QueryRow(query, restaurantId).Scan(&count)
+	if err != nil {
+		logger.Error("Category Repository :: Error while counting categories :: ", err)
+		return 0
+	}
+	return count
+}
+
 func ListCategoriesByRestaurantId(restaurantId string) []models.Category {
 	categories := []models.Category{}
 	if restaurantId == "" {

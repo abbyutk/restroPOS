@@ -22,6 +22,18 @@ func AddNewDish(userId string, dishPayload models.Dish) response.Response {
 		}
 	}
 
+	restaurant := repository.GetRestaurantById(dishPayload.RestaurantId)
+	if restaurant == nil {
+		return response.Response{
+			Success:    false,
+			Message:    "Restaurant not found",
+			StatusCode: "ENOENT_RESTAURANT",
+		}
+	}
+	if !canAddMenuItem(restaurant.OnboardingStep) {
+		return onboardingBlockedResponse("Complete table setup before adding dishes")
+	}
+
 	dish := repository.AddDish(dishPayload)
 	if dish == nil {
 		return response.Response{
@@ -31,10 +43,64 @@ func AddNewDish(userId string, dishPayload models.Dish) response.Response {
 			Data:       dishPayload,
 		}
 	}
+
+	advanceOnboardingAfterMenuAdd(dishPayload.RestaurantId, restaurant.OnboardingStep)
+
 	return response.Response{
 		Success: true,
 		Message: "Dish added successfully",
 		Data:    dish,
+	}
+}
+
+func UpdateExistingDish(userId string, dishPayload models.Dish) response.Response {
+	if userId == "" {
+		return response.Response{
+			Success:    false,
+			Message:    "Unauthorized",
+			StatusCode: "ERR_UNAUTHORIZED",
+		}
+	}
+
+	existingDish := repository.GetDishById(dishPayload.Id)
+	if existingDish == nil {
+		return response.Response{
+			Success:    false,
+			Message:    "Dish not found",
+			StatusCode: "ENOENT_DISH",
+		}
+	}
+	if existingDish.RestaurantId != dishPayload.RestaurantId {
+		return response.Response{
+			Success:    false,
+			Message:    "Dish does not belong to this restaurant",
+			StatusCode: "ERR_VALIDATION",
+		}
+	}
+	if !repository.IsRestaurantMember(userId, existingDish.RestaurantId) {
+		return response.Response{
+			Success:    false,
+			Message:    "You are not a member of this restaurant",
+			StatusCode: "ERR_FORBIDDEN",
+		}
+	}
+
+	if dishPayload.ImageURL == "" {
+		dishPayload.ImageURL = existingDish.ImageURL
+	}
+
+	updatedDish := repository.UpdateDish(dishPayload)
+	if updatedDish == nil {
+		return response.Response{
+			Success:    false,
+			Message:    "Unable to update dish at this moment, please try again...",
+			StatusCode: "ERR_SQL",
+		}
+	}
+	return response.Response{
+		Success: true,
+		Message: "Dish updated successfully",
+		Data:    updatedDish,
 	}
 }
 

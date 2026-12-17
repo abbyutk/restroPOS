@@ -1,0 +1,436 @@
+{
+  "info": {
+    "name": "RestroPOS",
+    "description": "Auth, admin, and customer (QR session/order) APIs.\n\n1. Set `baseUrl` (default http://localhost:8080).\n2. Run Auth > Register then Login; copy token into `jwt`.\n3. Fill `restaurantId`, `categoryId`, `dishId`, `tableId`, `qrToken`, `sessionId`, `orderId` as you create resources.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "jwt", "value": "" },
+    { "key": "restaurantId", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "dishId", "value": "" },
+    { "key": "tableId", "value": "" },
+    { "key": "qrToken", "value": "" },
+    { "key": "sessionId", "value": "" },
+    { "key": "orderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Admin User", "type": "text" },
+                { "key": "email", "value": "admin@example.com", "type": "text" },
+                { "key": "phone", "value": "9876543210", "type": "text" },
+                { "key": "password", "value": "password123", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "email", "value": "admin@example.com", "type": "text" },
+                { "key": "password", "value": "password123", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Restaurant",
+      "item": [
+        {
+          "name": "Add Restaurant",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Baja Verde", "type": "text" },
+                { "key": "city", "value": "Austin", "type": "text" },
+                { "key": "street_address_1", "value": "123 Main St", "type": "text" },
+                { "key": "street_address_2", "value": "", "type": "text" },
+                { "key": "landmark", "value": "Near park", "type": "text" },
+                { "key": "province", "value": "TX", "type": "text" },
+                { "key": "zip_code", "value": "78701", "type": "text" },
+                { "key": "country_code", "value": "US", "type": "text" },
+                { "key": "phone", "value": "5125550100", "type": "text" },
+                { "key": "phone_country_code", "value": "1", "type": "text" },
+                { "key": "sales_tax_percentage", "value": "8.25", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/restro/add"
+          }
+        },
+        {
+          "name": "List Restaurants",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "url": "{{baseUrl}}/restro/list"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Category",
+      "item": [
+        {
+          "name": "Add Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "restaurant_id", "value": "{{restaurantId}}", "type": "text" },
+                { "key": "name", "value": "Starters", "type": "text" },
+                { "key": "sort_order", "value": "1", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/restro/category/add"
+          }
+        },
+        {
+          "name": "List Categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/restro/categories?restaurant_id={{restaurantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["restro", "categories"],
+              "query": [
+                { "key": "restaurant_id", "value": "{{restaurantId}}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Dish",
+      "item": [
+        {
+          "name": "Add Dish",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "restaurant_id", "value": "{{restaurantId}}", "type": "text" },
+                { "key": "category_id", "value": "{{categoryId}}", "type": "text" },
+                { "key": "name", "value": "Paneer Tikka", "type": "text" },
+                { "key": "description", "value": "Grilled cottage cheese", "type": "text" },
+                { "key": "price", "value": "249.00", "type": "text" },
+                { "key": "dish_image", "type": "file", "src": [] },
+                { "key": "dietary_tags", "value": "Veg,Spicy", "type": "text" },
+                { "key": "is_available", "value": "true", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/restro/dish/add"
+          }
+        },
+        {
+          "name": "Update Dish",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "id", "value": "{{dishId}}", "type": "text" },
+                { "key": "restaurant_id", "value": "{{restaurantId}}", "type": "text" },
+                { "key": "category_id", "value": "{{categoryId}}", "type": "text" },
+                { "key": "name", "value": "Paneer Tikka Updated", "type": "text" },
+                { "key": "description", "value": "Updated description", "type": "text" },
+                { "key": "price", "value": "299.00", "type": "text" },
+                { "key": "dish_image", "type": "file", "src": [] },
+                { "key": "dietary_tags", "value": "Veg,Spicy", "type": "text" },
+                { "key": "is_available", "value": "true", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/restro/dish/update"
+          }
+        },
+        {
+          "name": "List Dishes",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/restro/dishes?restaurant_id={{restaurantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["restro", "dishes"],
+              "query": [
+                { "key": "restaurant_id", "value": "{{restaurantId}}" },
+                { "key": "category_id", "value": "{{categoryId}}", "disabled": true }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Table",
+      "item": [
+        {
+          "name": "Add Table",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "restaurant_id", "value": "{{restaurantId}}", "type": "text" },
+                { "key": "table_number", "value": "T1", "type": "text" },
+                { "key": "is_active", "value": "true", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/restro/table/add"
+          }
+        },
+        {
+          "name": "Update Table",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "id", "value": "{{tableId}}", "type": "text" },
+                { "key": "restaurant_id", "value": "{{restaurantId}}", "type": "text" },
+                { "key": "table_number", "value": "T1", "type": "text" },
+                { "key": "is_active", "value": "true", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/restro/table/update"
+          }
+        },
+        {
+          "name": "List Tables",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/restro/tables?restaurant_id={{restaurantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["restro", "tables"],
+              "query": [
+                { "key": "restaurant_id", "value": "{{restaurantId}}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Session & Orders",
+      "item": [
+        {
+          "name": "List Sessions",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/restro/sessions?restaurant_id={{restaurantId}}&status=open",
+              "host": ["{{baseUrl}}"],
+              "path": ["restro", "sessions"],
+              "query": [
+                { "key": "restaurant_id", "value": "{{restaurantId}}" },
+                { "key": "status", "value": "open" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Session Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/restro/session/detail?session_id={{sessionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["restro", "session", "detail"],
+              "query": [
+                { "key": "session_id", "value": "{{sessionId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Close Session (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "session_id", "value": "{{sessionId}}", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/restro/session/close"
+          }
+        },
+        {
+          "name": "Active Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/restro/orders/active?restaurant_id={{restaurantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["restro", "orders", "active"],
+              "query": [
+                { "key": "restaurant_id", "value": "{{restaurantId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Order Status",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "order_id", "value": "{{orderId}}", "type": "text" },
+                { "key": "status", "value": "preparing", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/restro/order/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer - QR",
+      "item": [
+        {
+          "name": "Start Session",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "qr_token", "value": "{{qrToken}}", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/customer/session/start"
+          }
+        },
+        {
+          "name": "Get Menu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customer/menu?qr_token={{qrToken}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["customer", "menu"],
+              "query": [
+                { "key": "qr_token", "value": "{{qrToken}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add Order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "session_id", "value": "{{sessionId}}", "type": "text" },
+                { "key": "items", "value": "[{\"dish_id\":\"{{dishId}}\",\"quantity\":2}]", "type": "text" },
+                { "key": "notes", "value": "less spicy", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/customer/order/add"
+          }
+        },
+        {
+          "name": "Get Session",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customer/session?session_id={{sessionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["customer", "session"],
+              "query": [
+                { "key": "session_id", "value": "{{sessionId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pay Session",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "session_id", "value": "{{sessionId}}", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/customer/session/pay"
+          }
+        }
+      ]
+    }
+  ]
+}
