@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"restro-pos/internal/core/db"
 	"restro-pos/internal/core/redis"
+	"restro-pos/internal/eventChannel"
 	"restro-pos/internal/modules/admin"
 	"restro-pos/internal/modules/auth"
 	"restro-pos/internal/modules/outlet"
@@ -26,5 +27,8 @@ func main() {
 	auth.Register(router)
 	admin.Register(router)
 	outlet.Register(router)
+
+	router.GET("/event", eventChannel.HandleEvent)
+
 	router.Run(":8080")
 }

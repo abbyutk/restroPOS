@@ -1,6 +1,9 @@
 package models
 
-import "time"
+import (
+	"restro-pos/internal/core/events"
+	"time"
+)
 
 type OrderItem struct {
 	Id               string `json:"id"`
@@ -28,3 +31,8 @@ type Order struct {
 	Items           []OrderItem `json:"items,omitempty"`
 	TableNumber     string      `json:"table_number,omitempty"`
 }
+
+const (
+	OrderCreated events.EventType = "order.created"
+	OrderUpdated events.EventType = "order.update"
+)

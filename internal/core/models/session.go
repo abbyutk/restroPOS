@@ -1,6 +1,9 @@
 package models
 
-import "time"
+import (
+	"restro-pos/internal/core/events"
+	"time"
+)
 
 type Session struct {
 	Id            string     `json:"id"`
@@ -15,3 +18,8 @@ type Session struct {
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
 }
+
+const (
+	SessionStarted events.EventType = "session.created"
+	SessionEnded   events.EventType = "session.ended"
+)

@@ -54,6 +54,7 @@ func UpdateRestaurantOrderStatus(userId string, orderId string, status string) r
 	if updatedOrder == nil {
 		return response.Response{Success: false, Message: "Unable to update order status", StatusCode: "ERR_SQL"}
 	}
+
 	return response.Response{
 		Success: true,
 		Message: "Order status updated successfully",
