@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"restro-pos/internal/core/db"
+	"restro-pos/internal/core/events"
 	"restro-pos/internal/core/redis"
 	"restro-pos/internal/eventChannel"
 	"restro-pos/internal/modules/admin"
@@ -29,6 +30,7 @@ func main() {
 	outlet.Register(router)
 
 	router.GET("/event", eventChannel.HandleEvent)
+	events.InitAppEventHub()
 
 	router.Run(":8080")
 }

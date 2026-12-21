@@ -1,12 +1,12 @@
 {
   "info": {
     "name": "RestroPOS",
-    "description": "Auth, admin, and customer (QR session/order) APIs.\n\n1. Set `baseUrl` (default http://localhost:8080).\n2. Run Auth > Register then Login; copy token into `jwt`.\n3. Fill `restaurantId`, `categoryId`, `dishId`, `tableId`, `qrToken`, `sessionId`, `orderId` as you create resources.",
+    "description": "Auth, admin, and outlet (QR session/order) APIs.\n\n1. Set `order.host` (default http://localhost:8080).\n2. Run Auth > Register then Login; Login sets `order.admin.token` automatically.\n3. Fill `restaurantId`, `categoryId`, `dishId`, `tableId`, `qrToken`, `sessionId`, `orderId` as you create resources.\n\n## Events (WebSocket)\n\nOpen these in Postman via New > WebSocket.\n\n- Admin (restaurant room): `ws://localhost:8080/event?type=restaurant&restaurant_id=<restaurantId>`\n  - Receives `session.started` (customer starts a session) and `order.received` (customer places an order).\n- Customer (session room): `ws://localhost:8080/event?type=session&session_id=<sessionId>`\n  - Receives `order.update` (admin updates order status).\n\nMessage envelope:\n\n```json\n{\n  \"event_type\": \"order.received\",\n  \"message\": \"Order Received.\",\n  \"payload\": { \"order_id\": \"...\", \"session_id\": \"...\", \"restaurant_id\": \"...\" },\n  \"timestamp\": \"2026-12-21T11:30:00Z\"\n}\n```",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "jwt", "value": "" },
+    { "key": "order.host", "value": "http://localhost:8080" },
+    { "key": "order.admin.token", "value": "" },
     { "key": "restaurantId", "value": "" },
     { "key": "categoryId", "value": "" },
     { "key": "dishId", "value": "" },
@@ -33,11 +33,25 @@
                 { "key": "password", "value": "password123", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/auth/register"
+            "url": "{{order.host}}/auth/register"
           }
         },
         {
           "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200 && body.success && body.data && body.data.token) {",
+                  "  pm.collectionVariables.set('order.admin.token', body.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -48,7 +62,7 @@
                 { "key": "password", "value": "password123", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/auth/login"
+            "url": "{{order.host}}/auth/login"
           }
         }
       ]
@@ -61,7 +75,7 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "body": {
               "mode": "formdata",
@@ -79,7 +93,7 @@
                 { "key": "sales_tax_percentage", "value": "8.25", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/restro/add"
+            "url": "{{order.host}}/restro/add"
           }
         },
         {
@@ -87,9 +101,9 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
-            "url": "{{baseUrl}}/restro/list"
+            "url": "{{order.host}}/restro/list"
           }
         }
       ]
@@ -102,7 +116,7 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "body": {
               "mode": "formdata",
@@ -112,7 +126,7 @@
                 { "key": "sort_order", "value": "1", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/restro/category/add"
+            "url": "{{order.host}}/restro/category/add"
           }
         },
         {
@@ -120,11 +134,11 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/restro/categories?restaurant_id={{restaurantId}}",
-              "host": ["{{baseUrl}}"],
+              "raw": "{{order.host}}/restro/categories?restaurant_id={{restaurantId}}",
+              "host": ["{{order.host}}"],
               "path": ["restro", "categories"],
               "query": [
                 { "key": "restaurant_id", "value": "{{restaurantId}}" }
@@ -142,7 +156,7 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "body": {
               "mode": "formdata",
@@ -157,7 +171,7 @@
                 { "key": "is_available", "value": "true", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/restro/dish/add"
+            "url": "{{order.host}}/restro/dish/add"
           }
         },
         {
@@ -165,7 +179,7 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "body": {
               "mode": "formdata",
@@ -181,7 +195,7 @@
                 { "key": "is_available", "value": "true", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/restro/dish/update"
+            "url": "{{order.host}}/restro/dish/update"
           }
         },
         {
@@ -189,11 +203,11 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/restro/dishes?restaurant_id={{restaurantId}}",
-              "host": ["{{baseUrl}}"],
+              "raw": "{{order.host}}/restro/dishes?restaurant_id={{restaurantId}}",
+              "host": ["{{order.host}}"],
               "path": ["restro", "dishes"],
               "query": [
                 { "key": "restaurant_id", "value": "{{restaurantId}}" },
@@ -212,7 +226,7 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "body": {
               "mode": "formdata",
@@ -222,7 +236,7 @@
                 { "key": "is_active", "value": "true", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/restro/table/add"
+            "url": "{{order.host}}/restro/table/add"
           }
         },
         {
@@ -230,7 +244,7 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "body": {
               "mode": "formdata",
@@ -241,7 +255,7 @@
                 { "key": "is_active", "value": "true", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/restro/table/update"
+            "url": "{{order.host}}/restro/table/update"
           }
         },
         {
@@ -249,11 +263,11 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/restro/tables?restaurant_id={{restaurantId}}",
-              "host": ["{{baseUrl}}"],
+              "raw": "{{order.host}}/restro/tables?restaurant_id={{restaurantId}}",
+              "host": ["{{order.host}}"],
               "path": ["restro", "tables"],
               "query": [
                 { "key": "restaurant_id", "value": "{{restaurantId}}" }
@@ -271,11 +285,11 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/restro/sessions?restaurant_id={{restaurantId}}&status=open",
-              "host": ["{{baseUrl}}"],
+              "raw": "{{order.host}}/restro/sessions?restaurant_id={{restaurantId}}&status=open",
+              "host": ["{{order.host}}"],
               "path": ["restro", "sessions"],
               "query": [
                 { "key": "restaurant_id", "value": "{{restaurantId}}" },
@@ -289,11 +303,11 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/restro/session/detail?session_id={{sessionId}}",
-              "host": ["{{baseUrl}}"],
+              "raw": "{{order.host}}/restro/session/detail?session_id={{sessionId}}",
+              "host": ["{{order.host}}"],
               "path": ["restro", "session", "detail"],
               "query": [
                 { "key": "session_id", "value": "{{sessionId}}" }
@@ -306,7 +320,7 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "body": {
               "mode": "formdata",
@@ -314,7 +328,7 @@
                 { "key": "session_id", "value": "{{sessionId}}", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/restro/session/close"
+            "url": "{{order.host}}/restro/session/close"
           }
         },
         {
@@ -322,11 +336,11 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "url": {
-              "raw": "{{baseUrl}}/restro/orders/active?restaurant_id={{restaurantId}}",
-              "host": ["{{baseUrl}}"],
+              "raw": "{{order.host}}/restro/orders/active?restaurant_id={{restaurantId}}",
+              "host": ["{{order.host}}"],
               "path": ["restro", "orders", "active"],
               "query": [
                 { "key": "restaurant_id", "value": "{{restaurantId}}" }
@@ -339,7 +353,7 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+              { "key": "Authorization", "value": "Bearer {{order.admin.token}}" }
             ],
             "body": {
               "mode": "formdata",
@@ -348,13 +362,13 @@
                 { "key": "status", "value": "preparing", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/restro/order/status"
+            "url": "{{order.host}}/restro/order/status"
           }
         }
       ]
     },
     {
-      "name": "Customer - QR",
+      "name": "Outlet - QR",
       "item": [
         {
           "name": "Start Session",
@@ -367,7 +381,7 @@
                 { "key": "qr_token", "value": "{{qrToken}}", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/customer/session/start"
+            "url": "{{order.host}}/outlet/session/start"
           }
         },
         {
@@ -376,9 +390,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/customer/menu?qr_token={{qrToken}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["customer", "menu"],
+              "raw": "{{order.host}}/outlet/menu?qr_token={{qrToken}}",
+              "host": ["{{order.host}}"],
+              "path": ["outlet", "menu"],
               "query": [
                 { "key": "qr_token", "value": "{{qrToken}}" }
               ]
@@ -398,7 +412,7 @@
                 { "key": "notes", "value": "less spicy", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/customer/order/add"
+            "url": "{{order.host}}/outlet/order/add"
           }
         },
         {
@@ -407,9 +421,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/customer/session?session_id={{sessionId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["customer", "session"],
+              "raw": "{{order.host}}/outlet/session?session_id={{sessionId}}",
+              "host": ["{{order.host}}"],
+              "path": ["outlet", "session"],
               "query": [
                 { "key": "session_id", "value": "{{sessionId}}" }
               ]
@@ -427,7 +441,7 @@
                 { "key": "session_id", "value": "{{sessionId}}", "type": "text" }
               ]
             },
-            "url": "{{baseUrl}}/customer/session/pay"
+            "url": "{{order.host}}/outlet/session/pay"
           }
         }
       ]

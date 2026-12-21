@@ -9,7 +9,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-func GetUserIdFromAuthToken(authToken string) string {
+func GetUserIdFromAuthToken(authToken string, userIdKey string) string {
 	authClaim := jwt.MapClaims{}
 
 	token, err := jwt.ParseWithClaims(authToken, authClaim, func(token *jwt.Token) (any, error) {
@@ -22,24 +22,31 @@ func GetUserIdFromAuthToken(authToken string) string {
 	if err != nil || !token.Valid {
 		return ""
 	}
-	userID, isUserIdExists := authClaim["UserId"].(string)
+	userID, isUserIdExists := authClaim[userIdKey].(string)
 	if !isUserIdExists {
 		return ""
 	}
 	return userID
 }
 
+func GetAuthHeader(context *gin.Context) *string {
+	bearerAuthString := context.GetHeader("Authorization")
+	authStringList := strings.Split(bearerAuthString, " ")
+	if len(authStringList) < 2 {
+		return nil
+	}
+	return &authStringList[1]
+}
+
 func AuthMiddleware() gin.HandlerFunc {
 	return func(context *gin.Context) {
-		bearerAuthString := context.GetHeader("Authorization")
-		authStringList := strings.Split(bearerAuthString, " ")
-		if len(authStringList) < 2 {
+		authToken := GetAuthHeader(context)
+		if authToken == nil {
 			context.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"error": "Invalid authorization header",
 			})
-			return
 		}
-		userId := GetUserIdFromAuthToken(authStringList[1])
+		userId := GetUserIdFromAuthToken(*authToken, "UserId")
 		if userId == "" {
 			context.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"error": "Invalid authorization header",
@@ -47,6 +54,23 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 		context.Set("userId", userId)
+		context.Next()
+	}
+}
+
+func SessionMiddleware() gin.HandlerFunc {
+	return func(context *gin.Context) {
+		authToken := GetAuthHeader(context)
+		if authToken == nil {
+			context.Next()
+			return
+		}
+		customerId := GetUserIdFromAuthToken(*authToken, "CustomerId")
+		if customerId == "" {
+			context.Next()
+			return
+		}
+		context.Set("CustomerId", customerId)
 		context.Next()
 	}
 }

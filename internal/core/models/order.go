@@ -16,6 +16,7 @@ type OrderItem struct {
 
 type Order struct {
 	Id              string      `json:"id"`
+	CreatedBy       string      `json:"created_by"`
 	RestaurantId    string      `json:"restaurant_id"`
 	TableId         string      `json:"table_id"`
 	SessionId       string      `json:"session_id"`
@@ -33,6 +34,6 @@ type Order struct {
 }
 
 const (
-	OrderCreated events.EventType = "order.created"
+	OrderCreated events.EventType = "order.received"
 	OrderUpdated events.EventType = "order.update"
 )

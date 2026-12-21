@@ -3,6 +3,9 @@ package outlet
 import (
 	"encoding/json"
 	"math"
+	"restro-pos/internal/core/config"
+	"restro-pos/internal/core/events"
+	"restro-pos/internal/core/logger"
 	"restro-pos/internal/core/models"
 	"restro-pos/internal/core/repository"
 	"restro-pos/internal/core/response"
@@ -15,7 +18,7 @@ type orderItemRequest struct {
 	Quantity int    `json:"quantity"`
 }
 
-func StartSession(qrToken string) response.Response {
+func StartSession(qrToken string, customerId string) response.Response {
 	if qrToken == "" {
 		return response.Response{
 			Success:    false,
@@ -48,12 +51,15 @@ func StartSession(qrToken string) response.Response {
 			Data:    existingSession,
 		}
 	}
-
-	session := repository.CreateSession(models.Session{
+	sessionObject := models.Session{
 		Id:           uuid.New().String(),
 		RestaurantId: table.RestaurantId,
 		TableId:      table.Id,
-	})
+	}
+	if customerId != "" {
+		sessionObject.CreatedBy = customerId
+	}
+	session := repository.CreateSession(sessionObject)
 	if session == nil {
 		return response.Response{
 			Success:    false,
@@ -61,6 +67,17 @@ func StartSession(qrToken string) response.Response {
 			StatusCode: "ERR_SQL",
 		}
 	}
+	events.HubInstance.Publish(session.Id, config.Restaurant, events.Event{
+		Type:    models.SessionStarted,
+		Message: "Session started.",
+		Payload: map[string]any{
+			"session_id":    session.Id,
+			"restaurant_id": session.RestaurantId,
+			"table_id":      session.TableId,
+			"table_number":  table.TableNumber,
+			"status":        session.Status,
+		},
+	})
 	return response.Response{
 		Success: true,
 		Message: "Session started successfully",
@@ -119,7 +136,7 @@ func GetMenuByQrToken(qrToken string) response.Response {
 	}
 }
 
-func AddOrder(sessionId string, itemsJSON string, notes string) response.Response {
+func AddOrder(sessionId string, itemsJSON string, notes string, customerId string) response.Response {
 	if sessionId == "" {
 		return response.Response{
 			Success:    false,
@@ -199,7 +216,7 @@ func AddOrder(sessionId string, itemsJSON string, notes string) response.Respons
 
 	taxCents := (subtotalCents * restaurant.TaxRateBps) / 10000
 	totalCents := subtotalCents + taxCents
-	order := repository.CreateOrderWithItems(models.Order{
+	orderObject := models.Order{
 		Id:            uuid.New().String(),
 		RestaurantId:  session.RestaurantId,
 		TableId:       session.TableId,
@@ -209,7 +226,11 @@ func AddOrder(sessionId string, itemsJSON string, notes string) response.Respons
 		TaxCents:      taxCents,
 		TotalCents:    totalCents,
 		Notes:         notes,
-	}, orderItems)
+	}
+	if customerId != "" {
+		orderObject.CreatedBy = customerId
+	}
+	order := repository.CreateOrderWithItems(orderObject, orderItems)
 	if order == nil {
 		return response.Response{
 			Success:    false,
@@ -217,6 +238,18 @@ func AddOrder(sessionId string, itemsJSON string, notes string) response.Respons
 			StatusCode: "ERR_SQL",
 		}
 	}
+	events.HubInstance.Publish(session.Id, config.Restaurant, events.Event{
+		Type:    models.OrderCreated,
+		Message: "Order Received.",
+		Payload: map[string]any{
+			"order_id":      order.Id,
+			"session_id":    session.Id,
+			"restaurant_id": restaurant.Id,
+			"table_number":  order.TableNumber,
+			"status":        order.Status,
+			"items":         order.Items,
+		},
+	})
 	return response.Response{
 		Success: true,
 		Message: "Order placed successfully",
@@ -256,9 +289,28 @@ func PaySession(sessionId string) response.Response {
 			StatusCode: "ERR_SQL",
 		}
 	}
+	events.HubInstance.Publish(closedSession.RestaurantId, config.Restaurant, events.Event{
+		Type:    models.SessionEnded,
+		Message: "Session paid and ended successfully.",
+		Payload: map[string]any{
+			"session_id":    sessionId,
+			"restaurant_id": session.RestaurantId,
+			"closed_by":     "user",
+		},
+	})
 	return response.Response{
 		Success: true,
 		Message: "Payment marked done and session closed",
 		Data:    closedSession,
 	}
+}
+
+func ListNearbyRestaurant(lat string, lng string) []models.Restaurant {
+	return repository.ListNearbyRestaurant(lat, lng)
+}
+
+func getOutletDetails(outletId string) *models.Restaurant {
+	outletDetails := repository.GetRestaurantById(outletId)
+	logger.Info("Outlet service, fetch correct outlet details :: ", *outletDetails)
+	return outletDetails
 }

@@ -1,6 +1,9 @@
 package admin
 
 import (
+	"restro-pos/internal/core/config"
+	"restro-pos/internal/core/events"
+	"restro-pos/internal/core/models"
 	"restro-pos/internal/core/repository"
 	"restro-pos/internal/core/response"
 )
@@ -24,7 +27,7 @@ func ListActiveRestaurantOrders(userId string, restaurantId string) response.Res
 	}
 }
 
-func UpdateRestaurantOrderStatus(userId string, orderId string, status string) response.Response {
+func UpdateRestaurantOrderStatus(userId string, orderId string, status string, sessionId string) response.Response {
 	if userId == "" {
 		return response.Response{Success: false, Message: "Unauthorized", StatusCode: "ERR_UNAUTHORIZED"}
 	}
@@ -54,6 +57,16 @@ func UpdateRestaurantOrderStatus(userId string, orderId string, status string) r
 	if updatedOrder == nil {
 		return response.Response{Success: false, Message: "Unable to update order status", StatusCode: "ERR_SQL"}
 	}
+
+	events.HubInstance.Publish(sessionId, config.Session, events.Event{
+		Type:    models.OrderCreated,
+		Message: "Order updated.",
+		Payload: map[string]any{
+			"order_id":   orderId,
+			"session_id": sessionId,
+			"status":     updatedOrder.Status,
+		},
+	})
 
 	return response.Response{
 		Success: true,

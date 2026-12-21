@@ -63,7 +63,7 @@ func ComparePassWordAndHash(password string, passwordHash string) error {
 	return nil
 }
 
-func GenerateAuthToken(user models.User) string {
+func GenerateAdminAuthToken(user models.User) string {
 
 	currentTime := time.Now().UTC()
 
@@ -78,7 +78,28 @@ func GenerateAuthToken(user models.User) string {
 	tokenString, err := token.SignedString([]byte(config.JWTSecret))
 
 	if err != nil {
-		logger.Error("Auth-UTILS :: GenerateAuthToken :: Caught errro :: ", err)
+		logger.Error("Auth-UTILS :: GeneraGenerateAdminAuthTokenteAuthToken :: Caught errro :: ", err)
+		return ""
+	}
+	return tokenString
+}
+
+func GenerateCustomerAuthToken(customer models.Customer) string {
+
+	currentTime := time.Now().UTC()
+
+	authClaim := jwt.MapClaims{
+		"UserId": customer.Id,
+		"exp":    currentTime.Add(1 * time.Hour).UTC().Unix(),
+		"iat":    currentTime.UTC().Unix(),
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, authClaim)
+
+	tokenString, err := token.SignedString([]byte(config.CustomerJWTSecret))
+
+	if err != nil {
+		logger.Error("Auth-UTILS :: GenerateCustomerAuthToken :: Caught errro :: ", err)
 		return ""
 	}
 	return tokenString

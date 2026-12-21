@@ -73,6 +73,7 @@ func IsRestaurantMember(userId string, restaurantId string) bool {
 
 func GetRestaurantById(restaurantId string) *models.Restaurant {
 	if restaurantId == "" {
+		logger.Error("Restaurant Repository :: Please provide a correct restaurant id.")
 		return nil
 	}
 	query := `
@@ -126,6 +127,40 @@ func UpdateOnboardingStep(restaurantId string, step string) bool {
 		return false
 	}
 	return affectedRows > 0
+}
+
+func ListNearbyRestaurant(lat string, lng string) []models.Restaurant {
+	var outletList []models.Restaurant
+	query := "select id, name, slug, street_address_1, street_address_2, landmark, city, province, zip_code, country_code, currency from restaurants where is_published = ?"
+	rowList, queryError := db.Client().Query(query, 1)
+	if queryError != nil {
+		logger.Error("Outlet service :: Error while listing restro as per location.")
+		return outletList
+	}
+
+	for rowList.Next() {
+		var reaturantDetails models.Restaurant
+		restaurantRowScanError := rowList.Scan(
+			&reaturantDetails.Id,
+			&reaturantDetails.Name,
+			&reaturantDetails.City,
+			&reaturantDetails.CountryCode,
+			&reaturantDetails.Currency,
+			&reaturantDetails.StreetAddress1,
+			&reaturantDetails.StreetAddress2,
+			&reaturantDetails.Landmark,
+			&reaturantDetails.Province,
+			&reaturantDetails.ZipCode,
+			&reaturantDetails.Slug,
+		)
+
+		if restaurantRowScanError != nil {
+			logger.Error("Restro repository:: Error while parsing restaurant from db :: ", restaurantRowScanError)
+			continue
+		}
+		outletList = append(outletList, reaturantDetails)
+	}
+	return outletList
 }
 
 func ListRestaurantsForMember(userId string) []models.Restaurant {

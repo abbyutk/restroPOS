@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"restro-pos/internal/core/config"
 	"restro-pos/internal/core/events"
 	"restro-pos/internal/core/logger"
 
@@ -31,18 +32,19 @@ func HandleEvent(context *gin.Context) {
 		return
 	}
 	defer connection.Close()
-	sessionID := context.GetString("session_id")
-	restaurantID := context.GetString("restaurant_id")
+	eventType := context.Query("type")
+	sessionID := context.Query("session_id")
+	restaurantID := context.Query("restaurant_id")
 
 	var clientMapKey string
-	if restaurantID != "" {
-		clientMapKey = fmt.Sprintf("restaurant#%s", restaurantID)
+	if eventType == config.Restaurant {
+		clientMapKey = fmt.Sprintf("%s#%s", config.Restaurant, restaurantID)
 	}
-	if sessionID != "" {
-		clientMapKey = fmt.Sprintf("session#%s", sessionID)
+	if sessionID == config.Session {
+		clientMapKey = fmt.Sprintf("%s#%s", config.Session, sessionID)
 	}
 	if clientMapKey == "" {
-		logger.Error("Unable to retrive connection ID ")
+		logger.Error("Unable to retrive connection ID  :: eventType : ", eventType, "||sesionId : ", sessionID, "|| restroId :", restaurantID)
 		return
 	}
 

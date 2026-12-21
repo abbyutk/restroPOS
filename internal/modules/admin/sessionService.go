@@ -1,6 +1,8 @@
 package admin
 
 import (
+	"restro-pos/internal/core/config"
+	"restro-pos/internal/core/events"
 	"restro-pos/internal/core/repository"
 	"restro-pos/internal/core/response"
 )
@@ -77,6 +79,15 @@ func CloseRestaurantSession(userId string, sessionId string) response.Response {
 	if closedSession == nil {
 		return response.Response{Success: false, Message: "Unable to close session", StatusCode: "ERR_SQL"}
 	}
+	events.HubInstance.Publish(sessionId, config.Session, events.Event{
+		Type:    config.Session,
+		Message: "Session ended successfully.",
+		Payload: map[string]any{
+			"session_id":    sessionId,
+			"restaurant_id": session.RestaurantId,
+			"closed_by":     "Restaurant",
+		},
+	})
 	return response.Response{
 		Success: true,
 		Message: "Session closed successfully",

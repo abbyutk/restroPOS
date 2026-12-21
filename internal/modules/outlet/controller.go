@@ -7,11 +7,12 @@ import (
 )
 
 func startSession(context *gin.Context) {
-	startResponse := StartSession(context.PostForm("qr_token"))
+	startResponse := StartSession(context.PostForm("qr_token"), context.GetString("CustomerId"))
 	if !startResponse.Success {
 		response.Error(context, 400, startResponse.Message, nil)
 		return
 	}
+
 	response.Success(context, 200, startResponse.Message, map[string]any{"session": startResponse.Data})
 }
 
@@ -22,6 +23,21 @@ func getSession(context *gin.Context) {
 		return
 	}
 	response.Success(context, 200, sessionResponse.Message, sessionResponse.Data)
+}
+
+func getOuletDetails(context *gin.Context) {
+	outletId := context.Query("outlet_id")
+	if outletId == "" {
+		response.Error(context, 400, "outlet_id is required.", nil)
+		return
+	}
+	outletDetails := getOutletDetails(outletId)
+	if outletDetails == nil {
+		response.Error(context, 404, "Outlet details not found.", nil)
+		return
+	}
+
+	response.Success(context, 200, "Outlet details fetched successfully.", map[string]any{"outletDetails": outletDetails})
 }
 
 func getMenu(context *gin.Context) {
@@ -38,6 +54,7 @@ func addOrder(context *gin.Context) {
 		context.PostForm("session_id"),
 		context.PostForm("items"),
 		context.PostForm("notes"),
+		context.GetString("CustomerId"),
 	)
 	if !addOrderResponse.Success {
 		response.Error(context, 400, addOrderResponse.Message, nil)
@@ -53,4 +70,17 @@ func paySession(context *gin.Context) {
 		return
 	}
 	response.Success(context, 200, payResponse.Message, map[string]any{"session": payResponse.Data})
+}
+
+func listNearbyRestaurant(context *gin.Context) {
+	lat := context.Query("lat")
+	lng := context.Query("lng")
+
+	if lat == "" || lng == "" {
+		response.Error(context, 400, "Lat and lng are required.", map[string]any{"lat": lat, "lng": lng})
+		return
+	}
+
+	outletList := ListNearbyRestaurant(lat, lng)
+	response.Success(context, 200, "Restaurants fetched successfully.", map[string]any{"outletList": outletList})
 }

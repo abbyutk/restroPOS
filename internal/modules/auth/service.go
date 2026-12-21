@@ -26,7 +26,7 @@ func Login(email string, password string) response.Response {
 		}
 	}
 	//Step 4 :: Generate token
-	userAuthToken := GenerateAuthToken(*user)
+	userAuthToken := GenerateAdminAuthToken(*user)
 	if userAuthToken == "" {
 		return response.Response{
 			Success: false,

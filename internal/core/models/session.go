@@ -7,6 +7,7 @@ import (
 
 type Session struct {
 	Id            string     `json:"id"`
+	CreatedBy     string     `json:"created_by"`
 	RestaurantId  string     `json:"restaurant_id"`
 	TableId       string     `json:"table_id"`
 	Status        string     `json:"status"`
@@ -20,6 +21,6 @@ type Session struct {
 }
 
 const (
-	SessionStarted events.EventType = "session.created"
+	SessionStarted events.EventType = "session.started"
 	SessionEnded   events.EventType = "session.ended"
 )

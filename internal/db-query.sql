@@ -25,6 +25,21 @@ CREATE TABLE users (
     UNIQUE KEY uq_users_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+create table customers(
+    customer_id CHAR(36)   NOT NULL DEFAULT (UUID()),
+    customer_name varchar(100) NULL,
+    customer_phone varchar(20) NOT NULL,
+    phone_country_code varchar(5) NOT NULL,
+    created_at datetime not null default current_timestamp,
+    updated_at datetime not null default current_timestamp on update current_timestamp,
+    last_logged_in_time datetime not null default current_timestamp,
+    user_status varchar(20) not null default 'UNVERIFIED',
+    is_active tinyint(1) not null default 1,
+    primary key (customer_id),
+    KEY idx_customers_customer_phone (user_status, is_active),
+    UNIQUE key unx_customers_customer_phone_composite (customer_phone, phone_country_code)
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 -- ========== RESTAURANTS (tenants) ==========
 CREATE TABLE restaurants (
     id                 CHAR(36)     NOT NULL DEFAULT (UUID()),
@@ -157,6 +172,7 @@ CREATE TABLE `tables` (
 CREATE TABLE sessions (
     id             CHAR(36)  NOT NULL DEFAULT (UUID()),
     restaurant_id  CHAR(36)  NOT NULL,
+    ccreated_by    CHAR(36)  NULL,
     table_id       CHAR(36)  NOT NULL,
     status         ENUM('open', 'closed') NOT NULL DEFAULT 'open',
     payment_status ENUM('unpaid', 'paid') NOT NULL DEFAULT 'unpaid',
@@ -179,6 +195,7 @@ CREATE TABLE sessions (
 CREATE TABLE orders (
     id                CHAR(36)   NOT NULL DEFAULT (UUID()),
     restaurant_id     CHAR(36)   NOT NULL,
+    created_by        CHAR(36)   NULL,
     table_id          CHAR(36)   NOT NULL,
     session_id        CHAR(36)   NOT NULL,
     ticket_number     INT        NOT NULL,   -- per-restaurant ticket shown on confirmation (assigned by the API)

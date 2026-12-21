@@ -20,6 +20,7 @@ func updateOrderStatus(context *gin.Context) {
 		context.GetString("userId"),
 		context.PostForm("order_id"),
 		context.PostForm("status"),
+		context.PostForm("session_id"),
 	)
 	if !updateResponse.Success {
 		response.Error(context, mapAdminErrorStatus(updateResponse.StatusCode), updateResponse.Message, nil)
