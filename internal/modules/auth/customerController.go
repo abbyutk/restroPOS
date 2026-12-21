@@ -77,8 +77,10 @@ func verifyCustomerOTP(context *gin.Context) {
 		response.Error(context, 404, "User not exists.", nil)
 		return
 	}
-	customer.Status = "VERIFIED"
-	repository.UpdateCustomer(*customer)
+	if customer.Status == "UNVERIFIED" {
+		customer.Status = "VERIFIED"
+		repository.UpdateCustomer(*customer)
+	}
 	token := GenerateCustomerAuthToken(*customer)
 	if token == "" {
 		response.Error(context, 500, "Error while verifying OTP.", nil)
