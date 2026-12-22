@@ -35,7 +35,7 @@ func customerLogin(context *gin.Context) {
 	if cachedResult.IsExists {
 		ttl := cachedResult.TTL
 		if ttl.Seconds() > 0 {
-			response.Success(context, 200, fmt.Sprintf("Please wait for %s seconds to resend OTP.", cachedResult.TTL.Seconds()), map[string]any{
+			response.Success(context, 200, fmt.Sprintf("Please wait for %f seconds to resend OTP.", cachedResult.TTL.Seconds()), map[string]any{
 				"otp":         cachedResult.Value,
 				"status_code": "OTP_EXISTS",
 			})

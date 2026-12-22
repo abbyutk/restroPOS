@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"database/sql"
 	"restro-pos/internal/core/db"
 	"restro-pos/internal/core/logger"
@@ -44,10 +45,30 @@ func scanSession(scanner interface {
 }
 
 func CreateSession(sessionPayload models.Session) *models.Session {
+	context := context.Background()
+	transaction, transactionError := db.Client().BeginTx(context, nil)
+	if transactionError != nil {
+		logger.Error("Error while adding restaurant :: Transaction error :: ", transactionError)
+		return nil
+	}
+	defer transaction.Rollback()
+	var tableId int
+	selectQuery := "SELECT id from `tables` where id = ? FOR Update"
+	queryResultError := transaction.QueryRowContext(context, selectQuery, sessionPayload.TableId).Scan(&tableId)
+	if queryResultError == nil {
+		logger.Error("Session Repository :: Error while locking session :: ", queryResultError)
+		return nil
+	}
+	existingSession := GetOpenSessionByTableId(sessionPayload.TableId)
+	if existingSession != nil {
+		logger.Error("Session Repository :: Session already exists :: ", queryResultError)
+		transaction.Rollback()
+		return existingSession
+	}
 	now := time.Now().UTC()
 	query := `INSERT INTO sessions (id, restaurant_id, table_id, status, payment_status, opened_at, created_at, updated_at)
 		VALUES (?, ?, ?, 'open', 'unpaid', ?, ?, ?)`
-	result, err := db.Client().Exec(query,
+	result, err := transaction.ExecContext(context, query,
 		sessionPayload.Id,
 		sessionPayload.RestaurantId,
 		sessionPayload.TableId,
@@ -69,6 +90,7 @@ func CreateSession(sessionPayload models.Session) *models.Session {
 	sessionPayload.OpenedAt = now
 	sessionPayload.CreatedAt = now
 	sessionPayload.UpdatedAt = now
+	transaction.Commit()
 	return &sessionPayload
 }
 
