@@ -1,13 +1,30 @@
 package outlet
 
 import (
+	"restro-pos/internal/core/jobWorker"
+	"restro-pos/internal/core/logger"
 	"restro-pos/internal/core/response"
+	"time"
+
+	stdctx "context"
 
 	"github.com/gin-gonic/gin"
 )
 
 func startSession(context *gin.Context) {
-	startResponse := StartSession(context.PostForm("qr_token"), context.GetString("CustomerId"))
+	qrToken := context.PostForm("qr_token")
+	customerId := context.GetString("CustomerId")
+
+	waitContext, cancel := stdctx.WithTimeout(context.Request.Context(), 10*time.Second)
+	defer cancel()
+
+	startResponse := jobWorker.Submit(waitContext, func(jobContext stdctx.Context) response.Response {
+		logger.Info("job started")
+		time.Sleep(8 * time.Second)
+		result := StartSession(qrToken, customerId)
+		logger.Info("job finished")
+		return result
+	})
 	if !startResponse.Success {
 		response.Error(context, 400, startResponse.Message, nil)
 		return
